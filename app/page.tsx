@@ -1,6 +1,7 @@
 "use client";
 import { Video } from "@/lib/model/Video";
 import { corsFetch } from "@/lib/utils";
+import { muxMediaToArrayBuffer } from "@/lib/ffmpeg";
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { useMediaDownload } from "@/components/hooks/useMediaDownload";
@@ -19,6 +20,11 @@ import AddVideoDialog from "@/components/add-video";
 import MyVideos from "@/components/video-list";
 import MiniPlayer from "@/components/mini-player";
 import Player from "@/components/player";
+
+const sanitizeFileName = (name: string) => {
+  const sanitizedName = name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").trim();
+  return sanitizedName.length > 0 ? sanitizedName : "video";
+};
 
 export default function App() {
   const [videos, setVideos] = useState<Video[]>([]);
@@ -179,6 +185,47 @@ export default function App() {
     loadVideos();
   };
 
+  const handleExportVideo = async (video: Video) => {
+    const media = await getMediaBinary(video.id);
+    if (!media) {
+      toast.error("Video is not downloaded yet");
+      return;
+    }
+
+    const toastId = toast.loading(video.title, {
+      description: "Preparing export...",
+    });
+
+    try {
+      const mergedMedia = await muxMediaToArrayBuffer(media.video, media.audio);
+      const exportBlob = new Blob([mergedMedia], { type: "video/mp4" });
+      const exportUrl = URL.createObjectURL(exportBlob);
+
+      const downloadLink = document.createElement("a");
+      downloadLink.href = exportUrl;
+      downloadLink.download = `${sanitizeFileName(video.title)}.mp4`;
+      downloadLink.style.display = "none";
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      document.body.removeChild(downloadLink);
+
+      setTimeout(() => URL.revokeObjectURL(exportUrl), 1000);
+
+      toast.success(video.title, {
+        id: toastId,
+        description: "Export complete",
+        duration: 2000,
+      });
+    } catch (error) {
+      console.error(error);
+      toast.error(video.title, {
+        id: toastId,
+        description: "Export failed",
+        duration: 2000,
+      });
+    }
+  };
+
   const handlePlayerBack = () => {
     setCurrentView("home");
   };
@@ -223,6 +270,7 @@ export default function App() {
             <MyVideos
               videos={videos}
               onSelectVideo={handleSelectVideo}
+              onExportVideo={handleExportVideo}
               onDeleteVideo={handleDeleteVideo}
             />
           </div>

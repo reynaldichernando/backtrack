@@ -5,10 +5,12 @@ import VideoMenu from "./video-menu";
 export default function MyVideos({
   videos,
   onSelectVideo,
+  onExportVideo,
   onDeleteVideo,
 }: {
   videos: Video[];
   onSelectVideo: (video: Video) => void;
+  onExportVideo: (video: Video) => void;
   onDeleteVideo: (video: Video) => void;
 }) {
   return (
@@ -48,7 +50,11 @@ export default function MyVideos({
                 </p>
               </div>
             </div>
-            <VideoMenu video={video} onDeleteVideo={onDeleteVideo} />
+            <VideoMenu
+              video={video}
+              onExportVideo={onExportVideo}
+              onDeleteVideo={onDeleteVideo}
+            />
           </div>
         ))}
       </div>
