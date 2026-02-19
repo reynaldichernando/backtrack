@@ -75,3 +75,42 @@ export async function splitMediaToArrayBuffers(
 
   return { video, audio };
 }
+
+export async function muxMediaToArrayBuffer(
+  video: ArrayBuffer,
+  audio: ArrayBuffer
+): Promise<ArrayBuffer> {
+  const ff = await getFFmpeg();
+
+  const ts = Date.now();
+  const videoIn = `video_in_${ts}.mp4`;
+  const audioIn = `audio_in_${ts}.mp4`;
+  const output = `output_${ts}.mp4`;
+
+  await ff.writeFile(videoIn, new Uint8Array(video));
+  await ff.writeFile(audioIn, new Uint8Array(audio));
+
+  await ff.exec([
+    "-i",
+    videoIn,
+    "-i",
+    audioIn,
+    "-map",
+    "0:v:0",
+    "-map",
+    "1:a:0",
+    "-c",
+    "copy",
+    "-shortest",
+    output,
+  ]);
+
+  const outputU8 = (await ff.readFile(output)) as Uint8Array;
+  const muxedMedia = new Uint8Array(outputU8).buffer;
+
+  await ff.deleteFile(videoIn);
+  await ff.deleteFile(audioIn);
+  await ff.deleteFile(output);
+
+  return muxedMedia;
+}

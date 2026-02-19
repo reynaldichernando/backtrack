@@ -10,10 +10,19 @@ import {
 
 interface VideoMenuProps {
   video: Video;
+  onExportVideo: (video: Video) => void;
   onDeleteVideo: (video: Video) => void;
 }
 
-export default function VideoMenu({ video, onDeleteVideo }: VideoMenuProps) {
+export default function VideoMenu({
+  video,
+  onExportVideo,
+  onDeleteVideo,
+}: VideoMenuProps) {
+  const handleExportVideo = () => {
+    onExportVideo(video);
+  };
+
   const handleDeleteVideo = () => {
     onDeleteVideo(video);
   };
@@ -57,6 +66,10 @@ export default function VideoMenu({ video, onDeleteVideo }: VideoMenuProps) {
             </p>
           </div>
         </div>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem className="cursor-pointer" onClick={handleExportVideo}>
+          Export
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           className="text-red-500 focus:text-red-500 cursor-pointer"
